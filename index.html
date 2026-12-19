@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>طلب الخضار اليومي - شركة جود الوليمة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+
+        :root {
+            --brand-green: #1b5e20;
+            --brand-green-dark: #124116;
+            --brand-crimson: #6B1D24;
+            --brand-beige: #F5EFE6;
+        }
+
+        body {
+            font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+            background-color: #F2F6F3;
+            color: #1F2937;
+            margin: 0;
+            padding-bottom: 135px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        #thermal-receipt {
+            display: none;
+        }
+
+        @media print {
+            @page {
+                size: auto;
+                margin: 0mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            #app-ui, #bottom-bar, #preview-modal, #reset-modal, #toast {
+                display: none !important;
+            }
+            #thermal-receipt {
+                display: block !important;
+                margin: 0 auto !important;
+                padding: 3mm 4mm 8mm 5mm !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-family: 'Tahoma', 'Arial', sans-serif !important;
+                line-height: 1.4 !important;
+                box-sizing: border-box !important;
+            }
+            #thermal-receipt.width-80 {
+                width: 70mm !important;
+                max-width: 70mm !important;
+                font-size: 11px !important;
+            }
+            #thermal-receipt.width-58 {
+                width: 48mm !important;
+                max-width: 48mm !important;
+                font-size: 9.5px !important;
+            }
+            .rcp-divider {
+                border-top: 1px dashed #000;
+                margin: 4px 0;
+            }
+            .rcp-divider-solid {
+                border-top: 1.5px solid #000;
+                margin: 5px 0;
+            }
+            .rcp-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 6px;
+                padding: 1.5px 0;
+            }
+            .rcp-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin: 3px 0;
+                table-layout: fixed;
+            }
+            .rcp-table td {
+                border-bottom: 0.5px dotted #555;
+                padding: 2.5px 2px;
+                text-align: right;
+                vertical-align: top;
+                word-wrap: break-word;
+            }
+            .rcp-cat-title {
+                background: #eee;
+                font-weight: 800;
+                padding: 2px 4px;
+                margin-top: 5px;
+                border-right: 3px solid #000;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- ==================== واجهة التطبيق للجوال والكمبيوتر ==================== -->
+    <div id="app-ui">
+        <!-- الشريط العلوي -->
+        <header class="bg-gradient-to-l from-[#1b5e20] to-[#124116] text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-extrabold leading-tight">شركة جود الوليمة</h1>
+                        <p class="text-[11px] text-emerald-100">طلب الخضار اليومي للمورد (واتساب + POS)</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="bg-white/10 rounded-lg p-0.5 flex items-center border border-white/20 text-[11px] font-bold">
+                        <button type="button" id="btn-80mm" onclick="setPaperWidth('80')"
+                            class="px-2.5 py-1 rounded-md transition bg-white text-[#1b5e20] shadow-sm cursor-pointer">
+                            80 مم
+                        </button>
+                        <button type="button" id="btn-58mm" onclick="setPaperWidth('58')"
+                            class="px-2.5 py-1 rounded-md transition text-white hover:bg-white/10 cursor-pointer">
+                            58 مم
+                        </button>
+                    </div>
+                    <button type="button" onclick="openResetModal()"
+                        class="bg-white/15 hover:bg-red-700 border border-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                        مسح الكل
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-3xl mx-auto px-3 py-4 space-y-3.5">
+
+            <!-- 1. بيانات الطلب -->
+            <section class="bg-white rounded-2xl shadow-sm border border-[#C3E1C6] p-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label for="order-date" class="block text-[11px] font-bold text-gray-600 mb-1">التاريخ</label>
+                        <input type="date" id="order-date"
+                            class="w-full rounded-xl border border-gray-300 px-2.5 py-2 text-xs sm:text-sm font-bold bg-gray-50 focus:outline-none focus:border-[#1b5e20]">
+                    </div>
+                    <div>
+                        <label for="requested-by" class="block text-[11px] font-bold text-gray-600 mb-1">مقدم الطلب</label>
+                        <input type="text" id="requested-by" value="ناصر"
+                            class="w-full rounded-xl border border-gray-300 px-2.5 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:border-[#1b5e20]">
+                    </div>
+                    <div>
+                        <label for="vendor-name" class="block text-[11px] font-bold text-gray-600 mb-1">المورد</label>
+                        <input type="text" id="vendor-name" value="جعفر الهندي"
+                            class="w-full rounded-xl border border-gray-300 px-2.5 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:border-[#1b5e20]">
+                    </div>
+                    <div>
+                        <label for="branch-name" class="block text-[11px] font-bold text-gray-600 mb-1">الفرع</label>
+                        <input type="text" id="branch-name" value="بطحاء قريش"
+                            class="w-full rounded-xl border border-gray-300 px-2.5 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:border-[#1b5e20]">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. شريط البحث وفلترة الأقسام -->
+            <section class="bg-white rounded-2xl shadow-sm border border-[#C3E1C6] p-3 space-y-2.5">
+                <input type="search" id="search-input" placeholder="ابحث عن صنف... (مثال: طماطم، بصل، كزبرة)"
+                    oninput="renderCatalog()"
+                    class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:bg-white focus:border-[#1b5e20]">
+
+                <div class="flex gap-1.5 overflow-x-auto pb-1" id="category-tabs"></div>
+            </section>
+
+            <!-- 3. قائمة الخضار -->
+            <div id="catalog-container" class="space-y-3"></div>
+
+            <!-- 4. أصناف إضافية غير موجودة في القائمة -->
+            <section class="bg-white rounded-2xl shadow-sm border border-[#C3E1C6] p-4">
+                <h2 class="text-sm font-extrabold text-[#1b5e20] mb-3 flex items-center gap-2">
+                    <span class="w-1.5 h-5 bg-[#1b5e20] rounded-full"></span>
+                    أصناف خضار أخرى (كتابة حرة)
+                </h2>
+                <div id="custom-items-list" class="space-y-2 mb-3"></div>
+                <button type="button" onclick="addCustomRow()"
+                    class="w-full py-2.5 rounded-xl border-2 border-dashed border-[#1b5e20] bg-[#EDF7EE] hover:bg-[#DFF0E1] text-[#1b5e20] text-sm font-extrabold transition cursor-pointer">
+                    + إضافة صنف آخر
+                </button>
+            </section>
+
+            <!-- 5. ملاحظات للمورد -->
+            <section class="bg-white rounded-2xl shadow-sm border border-[#C3E1C6] p-4">
+                <label for="order-notes" class="block text-sm font-extrabold text-[#1b5e20] mb-1.5">ملاحظات للمورد (اختياري)</label>
+                <textarea id="order-notes" rows="2" placeholder="مثال: تكون الخضار طازجة، التسليم صباحاً..."
+                    class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:border-[#1b5e20]"></textarea>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== الشريط السفلي الثابت ==================== -->
+    <div id="bottom-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-[#C3E1C6] shadow-[0_-4px_14px_rgba(0,0,0,0.08)] px-3 py-2.5 z-40">
+        <div class="max-w-3xl mx-auto">
+            <div class="flex items-center justify-between text-xs font-extrabold mb-2 px-1">
+                <span class="text-gray-700">الأصناف المطلوبة: <span id="selected-count" class="text-[#1b5e20] text-sm">0</span></span>
+                <span class="text-gray-700">إجمالي الكميات: <span id="total-qty" class="text-[#1b5e20] text-sm">0</span></span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <button type="button" onclick="sendWhatsAppText()"
+                    class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-xl shadow transition cursor-pointer">
+                    إرسال الطلب واتساب للمورد
+                </button>
+                <button type="button" onclick="printPOS()"
+                    class="bg-gray-900 hover:bg-black active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-xl shadow transition cursor-pointer">
+                    طباعة كاشير (POS)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="openPreview()"
+                    class="bg-[#6B1D24] hover:bg-[#4A1116] text-white font-bold text-[11px] py-2 rounded-xl transition cursor-pointer">
+                    معاينة / صورة PNG
+                </button>
+                <button type="button" onclick="copyWhatsAppText()"
+                    class="bg-[#1b5e20] hover:bg-[#124116] text-white font-bold text-[11px] py-2 rounded-xl transition cursor-pointer">
+                    نسخ النص المنسق
+                </button>
+                <button type="button" onclick="toggleShowSelectedOnly()" id="btn-filter-selected"
+                    class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-[11px] py-2 rounded-xl transition cursor-pointer">
+                    عرض المطلوب فقط
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة معاينة الصورة ==================== -->
+    <div id="preview-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:9999; flex-direction:column; align-items:center; padding:12px; overflow-y:auto;">
+        <div class="w-full max-w-xl bg-gray-900 text-white rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between gap-2 sticky top-0 z-10 shadow-lg">
+            <span class="text-xs font-bold">معاينة طلب الخضار (PNG)</span>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="downloadPNG()" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">حفظ الصورة</button>
+                <button type="button" onclick="closePreview()" class="bg-gray-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">إغلاق</button>
+            </div>
+        </div>
+        <img id="preview-img" alt="معاينة طلب الخضار" class="w-full max-w-xl rounded-lg shadow-2xl bg-white">
+        <p class="text-xs text-gray-300 mt-3 text-center">يمكنك الضغط مطوّلاً على الصورة لحفظها وإرسالها للمورد في الواتساب</p>
+    </div>
+
+    <!-- ==================== نافذة تأكيد المسح ==================== -->
+    <div id="reset-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 text-center shadow-xl">
+            <h3 class="text-base font-extrabold text-[#1b5e20] mb-1">مسح الطلب؟</h3>
+            <p class="text-xs text-gray-600 mb-4">سيتم مسح جميع الكميات لبدء طلب خضار جديد.</p>
+            <div class="flex gap-2">
+                <button type="button" onclick="confirmReset()" class="flex-1 bg-red-600 text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">نعم، مسح</button>
+                <button type="button" onclick="closeResetModal()" class="flex-1 bg-gray-200 text-gray-800 text-xs font-bold py-2.5 rounded-xl cursor-pointer">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-lg hidden z-50"></div>
+
+    <!-- ==================== قالب الإيصال الحراري POS ==================== -->
+    <div id="thermal-receipt" class="width-80" dir="rtl">
+        <div style="text-align:center;">
+            <div style="font-size:1.35em; font-weight:800;">شركة جود الوليمة</div>
+            <div style="font-size:0.95em; font-weight:700; margin-top:2px;">طلب خضار يومي — للمورد</div>
+            <div id="rcp-print-time" style="font-size:0.78em; color:#333; margin-top:2px;"></div>
+        </div>
+        <div class="rcp-divider-solid"></div>
+        <div class="rcp-row"><span>التاريخ:</span><strong id="rcp-date"></strong></div>
+        <div class="rcp-row"><span>مقدم الطلب:</span><strong id="rcp-by"></strong></div>
+        <div class="rcp-row"><span>المورد:</span><strong id="rcp-vendor"></strong></div>
+        <div class="rcp-row"><span>الفرع:</span><strong id="rcp-branch"></strong></div>
+        <div class="rcp-divider-solid"></div>
+        <div id="rcp-items-container"></div>
+        <div class="rcp-divider-solid"></div>
+        <div class="rcp-row" style="font-weight:800;"><span>عدد الأصناف:</span><span id="rcp-count">0</span></div>
+        <div class="rcp-row" style="font-weight:800;"><span>إجمالي الكميات:</span><span id="rcp-total-qty">0</span></div>
+        <div id="rcp-notes-box" style="display:none; margin-top:5px; font-size:0.88em;">
+            <div class="rcp-divider"></div>
+            <strong>ملاحظات:</strong> <span id="rcp-notes"></span>
+        </div>
+    </div>
+
+    <script>
+        const UNITS = ['كيلو', 'كرتون', 'كيس', 'شدة', 'ربطة', 'حبة'];
+
+        const CATEGORIES = [
+            { id: 'veg', name: 'الخضار (بالكيلو / كرتون / كيس)' },
+            { id: 'leafy', name: 'الورقيات (بالربطة)' }
+        ];
+
+        const CATALOG = [
+            // الخضار (16 صنفاً)
+            { id: 1,  cat: 'veg',   name: 'طماطم',         unit: 'كرتون' },
+            { id: 2,  cat: 'veg',   name: 'بطاطس',         unit: 'كيس' },
+            { id: 3,  cat: 'veg',   name: 'بصل أحمر',      unit: 'كيس' },
+            { id: 4,  cat: 'veg',   name: 'بصل أبيض',      unit: 'كيس' },
+            { id: 5,  cat: 'veg',   name: 'ثوم',           unit: 'كيلو' },
+            { id: 6,  cat: 'veg',   name: 'كوسة',          unit: 'كيلو' },
+            { id: 7,  cat: 'veg',   name: 'باذنجان',       unit: 'كيلو' },
+            { id: 8,  cat: 'veg',   name: 'فلفل رومي',     unit: 'كيلو' },
+            { id: 9,  cat: 'veg',   name: 'فلفل حار',      unit: 'كيلو' },
+            { id: 10, cat: 'veg',   name: 'جزر',           unit: 'كيلو' },
+            { id: 11, cat: 'veg',   name: 'ملفوف',         unit: 'حبة' },
+            { id: 12, cat: 'veg',   name: 'زهرة',          unit: 'حبة' },
+            { id: 13, cat: 'veg',   name: 'خيار',          unit: 'كرتون' },
+            { id: 14, cat: 'veg',   name: 'ليمون',         unit: 'كيس' },
+            { id: 15, cat: 'veg',   name: 'زنجبيل',        unit: 'كيلو' },
+            { id: 16, cat: 'veg',   name: 'فاصوليا خضراء', unit: 'كيلو' },
+            // الورقيات (11 صنفاً)
+            { id: 17, cat: 'leafy', name: 'ملوخية',        unit: 'ربطة' },
+            { id: 18, cat: 'leafy', name: 'كزبرة',         unit: 'ربطة' },
+            { id: 19, cat: 'leafy', name: 'بقدونس',        unit: 'ربطة' },
+            { id: 20, cat: 'leafy', name: 'خس',            unit: 'ربطة' },
+            { id: 21, cat: 'leafy', name: 'نعناع',         unit: 'ربطة' },
+            { id: 22, cat: 'leafy', name: 'جرجير',         unit: 'ربطة' },
+            { id: 23, cat: 'leafy', name: 'بصل أخضر',      unit: 'ربطة' },
+            { id: 24, cat: 'leafy', name: 'فجل أحمر',      unit: 'ربطة' },
+            { id: 25, cat: 'leafy', name: 'كراث',          unit: 'ربطة' },
+            { id: 26, cat: 'leafy', name: 'شبت',           unit: 'ربطة' },
+            { id: 27, cat: 'leafy', name: 'رجلة',          unit: 'ربطة' }
+        ];
+
+        const state = {};
+        CATALOG.forEach(item => {
+            state[item.id] = { qty: 0, unit: item.unit };
+        });
+
+        let activeCat = 'all';
+        let showSelectedOnly = false;
+        let paperWidth = '80';
+
+        window.onload = function () {
+            initDate();
+            renderTabs();
+            renderCatalog();
+            updateSummary();
+        };
+
+        function initDate() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            document.getElementById('order-date').value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        function setPaperWidth(size) {
+            paperWidth = size;
+            document.getElementById('thermal-receipt').className = `width-${size}`;
+            document.getElementById('btn-80mm').className = size === '80'
+                ? 'px-2.5 py-1 rounded-md transition bg-white text-[#1b5e20] shadow-sm cursor-pointer'
+                : 'px-2.5 py-1 rounded-md transition text-white hover:bg-white/10 cursor-pointer';
+            document.getElementById('btn-58mm').className = size === '58'
+                ? 'px-2.5 py-1 rounded-md transition bg-white text-[#1b5e20] shadow-sm cursor-pointer'
+                : 'px-2.5 py-1 rounded-md transition text-white hover:bg-white/10 cursor-pointer';
+            showToast(`تم ضبط الطابعة الحرارية على ${size} مم`);
+        }
+
+        function renderTabs() {
+            const tabs = document.getElementById('category-tabs');
+            let html = `<button type="button" onclick="selectCategory('all')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${activeCat === 'all' ? 'bg-[#1b5e20] text-white' : 'bg-gray-100 text-gray-700'}">الكل (27)</button>`;
+            CATEGORIES.forEach(c => {
+                html += `<button type="button" onclick="selectCategory('${c.id}')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${activeCat === c.id ? 'bg-[#1b5e20] text-white' : 'bg-gray-100 text-gray-700'}">${c.name}</button>`;
+            });
+            tabs.innerHTML = html;
+        }
+
+        function selectCategory(catId) {
+            activeCat = catId;
+            renderTabs();
+            renderCatalog();
+        }
+
+        function toggleShowSelectedOnly() {
+            showSelectedOnly = !showSelectedOnly;
+            const btn = document.getElementById('btn-filter-selected');
+            btn.textContent = showSelectedOnly ? 'عرض كل الأصناف' : 'عرض المطلوب فقط';
+            btn.className = showSelectedOnly
+                ? 'bg-[#1b5e20] text-white font-bold text-[11px] py-2 rounded-xl transition cursor-pointer'
+                : 'bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-[11px] py-2 rounded-xl transition cursor-pointer';
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const container = document.getElementById('catalog-container');
+            const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            container.innerHTML = '';
+
+            CATEGORIES.forEach(cat => {
+                if (activeCat !== 'all' && activeCat !== cat.id) return;
+
+                const items = CATALOG.filter(it => {
+                    if (it.cat !== cat.id) return false;
+                    if (q && !it.name.toLowerCase().includes(q)) return false;
+                    if (showSelectedOnly && state[it.id].qty <= 0) return false;
+                    return true;
+                });
+
+                if (items.length === 0) return;
+
+                const section = document.createElement('section');
+                section.className = 'bg-white rounded-2xl shadow-sm border border-[#C3E1C6] overflow-hidden';
+                section.innerHTML = `
+                    <div class="bg-[#EDF7EE] border-b border-[#C3E1C6] px-4 py-2.5 flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold text-[#1b5e20]">${cat.name}</h3>
+                        <span class="text-[11px] font-bold text-gray-600">${items.length} صنف</span>
+                    </div>
+                    <div class="divide-y divide-gray-100">
+                        ${items.map(it => {
+                            const st = state[it.id];
+                            const isSelected = st.qty > 0;
+                            const unitOptions = UNITS.map(u => `<option value="${u}" ${u === st.unit ? 'selected' : ''}>${u}</option>`).join('');
+                            return `
+                                <div class="p-3 flex flex-wrap items-center justify-between gap-2 transition ${isSelected ? 'bg-[#F4FBF5]' : ''}">
+                                    <div class="flex-1 min-w-[130px]">
+                                        <span class="text-sm font-extrabold ${isSelected ? 'text-[#1b5e20]' : 'text-gray-800'}">${it.name}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <select onchange="changeUnit(${it.id}, this.value)"
+                                            class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-bold text-gray-700 focus:outline-none focus:border-[#1b5e20]">
+                                            ${unitOptions}
+                                        </select>
+                                        <button type="button" onclick="adjustQty(${it.id}, 1)"
+                                            class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-black text-lg flex items-center justify-center cursor-pointer">+</button>
+                                        <input type="number" min="0" step="any" value="${st.qty > 0 ? st.qty : ''}" placeholder="0"
+                                            oninput="setQty(${it.id}, this.value)"
+                                            class="w-12 h-8 text-center rounded-lg border border-gray-300 bg-white text-sm font-extrabold focus:outline-none focus:border-[#1b5e20]" dir="ltr">
+                                        <button type="button" onclick="adjustQty(${it.id}, -1)"
+                                            class="w-8 h-8 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-black text-lg flex items-center justify-center cursor-pointer">−</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                container.appendChild(section);
+            });
+
+            if (container.innerHTML === '') {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-sm font-bold text-gray-500 border border-[#C3E1C6]">لا توجد أصناف مطابقة</div>`;
+            }
+        }
+
+        function adjustQty(id, delta) {
+            const next = Math.max(0, Math.round(((state[id].qty || 0) + delta) * 100) / 100);
+            state[id].qty = next;
+            renderCatalog();
+            updateSummary();
+        }
+
+        function setQty(id, val) {
+            state[id].qty = Math.max(0, parseFloat(val) || 0);
+            updateSummary();
+        }
+
+        function changeUnit(id, unit) {
+            state[id].unit = unit;
+        }
+
+        function addCustomRow() {
+            const list = document.getElementById('custom-items-list');
+            const row = document.createElement('div');
+            row.className = 'custom-row flex flex-wrap sm:flex-nowrap items-center gap-2 bg-[#EDF7EE] p-2 rounded-xl border border-[#C3E1C6]';
+            row.innerHTML = `
+                <input type="text" placeholder="اسم الصنف الإضافي..." oninput="updateSummary()"
+                    class="c-name flex-1 min-w-[140px] rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-[#1b5e20]">
+                <select class="c-unit rounded-lg border border-gray-300 bg-white px-2 py-2 text-xs font-bold">
+                    ${UNITS.map(u => `<option value="${u}">${u}</option>`).join('')}
+                </select>
+                <input type="number" min="0" step="any" value="1" oninput="updateSummary()"
+                    class="c-qty w-14 text-center rounded-lg border border-gray-300 bg-white py-2 text-xs font-extrabold" dir="ltr">
+                <button type="button" onclick="this.closest('.custom-row').remove(); updateSummary();"
+                    class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-black text-lg flex items-center justify-center border border-red-200 cursor-pointer shrink-0">×</button>
+            `;
+            list.appendChild(row);
+            updateSummary();
+        }
+
+        function collectOrderData() {
+            const groups = [];
+            let count = 0;
+            let totalQty = 0;
+
+            CATEGORIES.forEach(cat => {
+                const items = [];
+                CATALOG.filter(i => i.cat === cat.id).forEach(it => {
+                    const st = state[it.id];
+                    if (st.qty > 0) {
+                        items.push({ name: it.name, qty: st.qty, unit: st.unit });
+                        count++;
+                        totalQty += st.qty;
+                    }
+                });
+                if (items.length > 0) groups.push({ catName: cat.name, items });
+            });
+
+            const customItems = [];
+            document.querySelectorAll('.custom-row').forEach(r => {
+                const name = r.querySelector('.c-name').value.trim();
+                const qty = parseFloat(r.querySelector('.c-qty').value) || 0;
+                const unit = r.querySelector('.c-unit').value;
+                if (name && qty > 0) {
+                    customItems.push({ name, qty, unit });
+                    count++;
+                    totalQty += qty;
+                }
+            });
+            if (customItems.length > 0) groups.push({ catName: 'أصناف إضافية', items: customItems });
+
+            return {
+                date: document.getElementById('order-date').value || '-',
+                by: document.getElementById('requested-by').value.trim() || '-',
+                vendor: document.getElementById('vendor-name').value.trim() || '-',
+                branch: document.getElementById('branch-name').value.trim() || '-',
+                notes: document.getElementById('order-notes').value.trim(),
+                groups,
+                count,
+                totalQty: Math.round(totalQty * 100) / 100
+            };
+        }
+
+        function updateSummary() {
+            const data = collectOrderData();
+            document.getElementById('selected-count').textContent = data.count;
+            document.getElementById('total-qty').textContent = data.totalQty;
+        }
+
+        function buildWhatsAppText(data) {
+            let msg = `*طلب خضار يومي — شركة جود الوليمة*\n`;
+            msg += `التاريخ: ${data.date} | الفرع: ${data.branch}\n`;
+            msg += `مقدم الطلب: ${data.by} | المورد: ${data.vendor}\n`;
+            msg += `======================\n`;
+            data.groups.forEach(g => {
+                msg += `\n*▪ ${g.catName}:*\n`;
+                g.items.forEach(it => {
+                    msg += `• ${it.name} — *${it.qty} ${it.unit}*\n`;
+                });
+            });
+            msg += `\n======================\n`;
+            msg += `*عدد الأصناف:* ${data.count} | *إجمالي الكميات:* ${data.totalQty}\n`;
+            if (data.notes) msg += `*ملاحظات:* ${data.notes}\n`;
+            return msg;
+        }
+
+        function sendWhatsAppText() {
+            const data = collectOrderData();
+            if (data.count === 0) {
+                showToast('اختر صنفاً واحداً على الأقل');
+                return;
+            }
+            window.location.href = `https://wa.me/?text=${encodeURIComponent(buildWhatsAppText(data))}`;
+        }
+
+        function copyWhatsAppText() {
+            const data = collectOrderData();
+            if (data.count === 0) {
+                showToast('اختر صنفاً واحداً على الأقل');
+                return;
+            }
+            const ta = document.createElement('textarea');
+            ta.value = buildWhatsAppText(data);
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ طلب الخضار للواتساب!');
+            } catch (e) {
+                showToast('تعذر النسخ');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function printPOS() {
+            const data = collectOrderData();
+            if (data.count === 0) {
+                showToast('اختر صنفاً واحداً على الأقل للطباعة');
+                return;
+            }
+            const now = new Date();
+            document.getElementById('rcp-print-time').textContent = `وقت الطباعة: ${now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}`;
+            document.getElementById('rcp-date').textContent = data.date;
+            document.getElementById('rcp-by').textContent = data.by;
+            document.getElementById('rcp-vendor').textContent = data.vendor;
+            document.getElementById('rcp-branch').textContent = data.branch;
+            document.getElementById('rcp-count').textContent = data.count;
+            document.getElementById('rcp-total-qty').textContent = data.totalQty;
+
+            const box = document.getElementById('rcp-notes-box');
+            if (data.notes) {
+                box.style.display = 'block';
+                document.getElementById('rcp-notes').textContent = data.notes;
+            } else {
+                box.style.display = 'none';
+            }
+
+            const cont = document.getElementById('rcp-items-container');
+            cont.innerHTML = '';
+            data.groups.forEach(g => {
+                let html = `<div class="rcp-cat-title">${g.catName}</div><table class="rcp-table"><tbody>`;
+                g.items.forEach(it => {
+                    html += `<tr><td style="width:65%; font-weight:700;">${it.name}</td><td style="width:35%; text-align:left; font-weight:800;">${it.qty} ${it.unit}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+                cont.innerHTML += html;
+            });
+
+            window.print();
+        }
+
+        function drawOrderCanvas() {
+            const data = collectOrderData();
+            const W = 1080;
+            let contentH = 0;
+            data.groups.forEach(g => { contentH += 64 + g.items.length * 64 + 20; });
+            const H = Math.max(1000, 440 + contentH + (data.notes ? 120 : 0) + 120);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#1b5e20';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(24, 24, W - 48, H - 48);
+
+            ctx.fillStyle = '#1b5e20';
+            ctx.fillRect(24, 24, W - 48, 150);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '900 46px Cairo, Tahoma, Arial';
+            ctx.fillText('شركة جود الوليمة', W / 2, 78);
+            ctx.fillStyle = '#D1FAE5';
+            ctx.font = 'bold 28px Cairo, Tahoma, Arial';
+            ctx.fillText('طلب خضار يومي — للمورد', W / 2, 132);
+
+            ctx.fillStyle = '#EDF7EE';
+            ctx.fillRect(54, 196, W - 108, 110);
+            ctx.strokeStyle = '#C3E1C6';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(54, 196, W - 108, 110);
+
+            ctx.fillStyle = '#124116';
+            ctx.font = 'bold 25px Cairo, Tahoma, Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(`التاريخ: ${data.date}`, W - 82, 232);
+            ctx.fillText(`مقدم الطلب: ${data.by}`, W - 82, 276);
+            ctx.textAlign = 'left';
+            ctx.fillText(`المورد: ${data.vendor}`, 82, 232);
+            ctx.fillText(`الفرع: ${data.branch}`, 82, 276);
+
+            let y = 336;
+            data.groups.forEach(g => {
+                ctx.fillStyle = '#1b5e20';
+                ctx.fillRect(54, y, W - 108, 56);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 26px Cairo, Tahoma, Arial';
+                ctx.textAlign = 'right';
+                ctx.fillText(g.catName, W - 80, y + 28);
+                y += 56;
+
+                g.items.forEach((it, idx) => {
+                    ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F4FBF5';
+                    ctx.fillRect(54, y, W - 108, 60);
+                    ctx.strokeStyle = '#E5E7EB';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(54, y, W - 108, 60);
+
+                    ctx.fillStyle = '#1F2937';
+                    ctx.font = 'bold 26px Cairo, Tahoma, Arial';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(it.name, W - 80, y + 30, 620);
+
+                    ctx.fillStyle = '#1b5e20';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${it.qty} ${it.unit}`, 80, y + 30);
+                    y += 60;
+                });
+                y += 20;
+            });
+
+            ctx.fillStyle = '#1b5e20';
+            ctx.fillRect(54, y, W - 108, 68);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '900 28px Cairo, Tahoma, Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(`عدد الأصناف: ${data.count}`, W - 84, y + 34);
+            ctx.textAlign = 'left';
+            ctx.fillText(`إجمالي الكميات: ${data.totalQty}`, 84, y + 34);
+            y += 92;
+
+            if (data.notes) {
+                ctx.fillStyle = '#EDF7EE';
+                ctx.strokeStyle = '#C3E1C6';
+                ctx.fillRect(54, y, W - 108, 86);
+                ctx.strokeRect(54, y, W - 108, 86);
+                ctx.fillStyle = '#124116';
+                ctx.font = 'bold 24px Cairo, Tahoma, Arial';
+                ctx.textAlign = 'right';
+                ctx.fillText(`ملاحظات: ${data.notes}`, W - 80, y + 43, W - 160);
+            }
+
+            return canvas;
+        }
+
+        function openPreview() {
+            const data = collectOrderData();
+            if (data.count === 0) {
+                showToast('اختر صنفاً واحداً على الأقل');
+                return;
+            }
+            const canvas = drawOrderCanvas();
+            document.getElementById('preview-img').src = canvas.toDataURL('image/png');
+            document.getElementById('preview-modal').style.display = 'flex';
+        }
+
+        function closePreview() {
+            document.getElementById('preview-modal').style.display = 'none';
+        }
+
+        function downloadPNG() {
+            const canvas = drawOrderCanvas();
+            canvas.toBlob(blob => {
+                if (!blob) return;
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Jood_Veg_Order_${document.getElementById('order-date').value || 'order'}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                showToast('تم حفظ صورة الطلب!');
+            }, 'image/png');
+        }
+
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+            document.getElementById('reset-modal').classList.add('flex');
+        }
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+            document.getElementById('reset-modal').classList.remove('flex');
+        }
+        function confirmReset() {
+            CATALOG.forEach(item => { state[item.id] = { qty: 0, unit: item.unit }; });
+            document.getElementById('custom-items-list').innerHTML = '';
+            document.getElementById('order-notes').value = '';
+            initDate();
+            renderCatalog();
+            updateSummary();
+            closeResetModal();
+            showToast('تم مسح الطلب');
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2300);
+        }
+    </script>
+</body>
+</html>
