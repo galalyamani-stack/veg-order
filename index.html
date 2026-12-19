@@ -632,97 +632,120 @@
 
         function drawOrderCanvas() {
             const data = collectOrderData();
-            const W = 1080;
+            // العرض القياسي الدقيق لطابعات الكاشير الحرارية 80 مم (أبيض وأسود عالي التباين)
+            const W = 576;
+            const PAD = 18;
+            const INNER_W = W - PAD * 2;
+
             let contentH = 0;
-            data.groups.forEach(g => { contentH += 64 + g.items.length * 64 + 20; });
-            const H = Math.max(1000, 440 + contentH + (data.notes ? 120 : 0) + 120);
+            data.groups.forEach(g => {
+                contentH += 44 + g.items.length * 46 + 14;
+            });
+            const notesH = data.notes ? 72 : 0;
+            const H = 235 + contentH + 74 + notesH + 30;
 
             const canvas = document.createElement('canvas');
             canvas.width = W;
             canvas.height = H;
             const ctx = canvas.getContext('2d');
 
+            // خلفية بيضاء نقية 100% (ممتازة للطباعة الحرارية)
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, W, H);
-            ctx.strokeStyle = '#1b5e20';
-            ctx.lineWidth = 10;
-            ctx.strokeRect(24, 24, W - 48, H - 48);
 
-            ctx.fillStyle = '#1b5e20';
-            ctx.fillRect(24, 24, W - 48, 150);
-            ctx.textAlign = 'center';
+            // إطار خارجي أسود واضح
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(8, 8, W - 16, H - 16);
+
             ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '900 46px Cairo, Tahoma, Arial';
-            ctx.fillText('شركة جود الوليمة', W / 2, 78);
-            ctx.fillStyle = '#D1FAE5';
-            ctx.font = 'bold 28px Cairo, Tahoma, Arial';
-            ctx.fillText('طلب خضار يومي — للمورد', W / 2, 132);
+            ctx.fillStyle = '#000000';
 
-            ctx.fillStyle = '#EDF7EE';
-            ctx.fillRect(54, 196, W - 108, 110);
-            ctx.strokeStyle = '#C3E1C6';
+            // الترويسة (نص أسود داكن وعريض بدون ألوان باهتة)
+            ctx.textAlign = 'center';
+            ctx.font = '900 32px Cairo, Tahoma, Arial';
+            ctx.fillText('شركة جود الوليمة', W / 2, 46);
+            ctx.font = '800 22px Cairo, Tahoma, Arial';
+            ctx.fillText('طلب خضار يومي — للمورد', W / 2, 82);
+
             ctx.lineWidth = 3;
-            ctx.strokeRect(54, 196, W - 108, 110);
+            ctx.beginPath();
+            ctx.moveTo(PAD, 108);
+            ctx.lineTo(W - PAD, 108);
+            ctx.stroke();
 
-            ctx.fillStyle = '#124116';
-            ctx.font = 'bold 25px Cairo, Tahoma, Arial';
+            // بيانات الطلب بخط عريض وواضح
+            ctx.font = '800 18px Cairo, Tahoma, Arial';
             ctx.textAlign = 'right';
-            ctx.fillText(`التاريخ: ${data.date}`, W - 82, 232);
-            ctx.fillText(`مقدم الطلب: ${data.by}`, W - 82, 276);
+            ctx.fillText(`التاريخ: ${data.date}`, W - PAD - 6, 134);
+            ctx.fillText(`مقدم الطلب: ${data.by}`, W - PAD - 6, 168);
             ctx.textAlign = 'left';
-            ctx.fillText(`المورد: ${data.vendor}`, 82, 232);
-            ctx.fillText(`الفرع: ${data.branch}`, 82, 276);
+            ctx.fillText(`المورد: ${data.vendor}`, PAD + 6, 134);
+            ctx.fillText(`الفرع: ${data.branch}`, PAD + 6, 168);
 
-            let y = 336;
+            ctx.beginPath();
+            ctx.moveTo(PAD, 196);
+            ctx.lineTo(W - PAD, 196);
+            ctx.stroke();
+
+            let y = 212;
             data.groups.forEach(g => {
-                ctx.fillStyle = '#1b5e20';
-                ctx.fillRect(54, y, W - 108, 56);
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(PAD, y, INNER_W, 38);
                 ctx.fillStyle = '#FFFFFF';
-                ctx.font = 'bold 26px Cairo, Tahoma, Arial';
+                ctx.font = '900 19px Cairo, Tahoma, Arial';
                 ctx.textAlign = 'right';
-                ctx.fillText(g.catName, W - 80, y + 28);
-                y += 56;
+                ctx.fillText(g.catName, W - PAD - 10, y + 19);
+                y += 42;
 
-                g.items.forEach((it, idx) => {
-                    ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F4FBF5';
-                    ctx.fillRect(54, y, W - 108, 60);
-                    ctx.strokeStyle = '#E5E7EB';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(54, y, W - 108, 60);
-
-                    ctx.fillStyle = '#1F2937';
-                    ctx.font = 'bold 26px Cairo, Tahoma, Arial';
+                g.items.forEach(it => {
+                    ctx.fillStyle = '#000000';
+                    ctx.font = '800 21px Cairo, Tahoma, Arial';
                     ctx.textAlign = 'right';
-                    ctx.fillText(it.name, W - 80, y + 30, 620);
+                    ctx.fillText(it.name, W - PAD - 6, y + 22, INNER_W - 145);
 
-                    ctx.fillStyle = '#1b5e20';
                     ctx.textAlign = 'left';
-                    ctx.fillText(`${it.qty} ${it.unit}`, 80, y + 30);
-                    y += 60;
+                    ctx.font = '900 21px Cairo, Tahoma, Arial';
+                    ctx.fillText(`${it.qty} ${it.unit}`, PAD + 6, y + 22);
+
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(PAD, y + 44);
+                    ctx.lineTo(W - PAD, y + 44);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    y += 46;
                 });
-                y += 20;
+                y += 12;
             });
 
-            ctx.fillStyle = '#1b5e20';
-            ctx.fillRect(54, y, W - 108, 68);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '900 28px Cairo, Tahoma, Arial';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(PAD, y + 4);
+            ctx.lineTo(W - PAD, y + 4);
+            ctx.stroke();
+            y += 16;
+
+            ctx.fillStyle = '#000000';
+            ctx.font = '900 22px Cairo, Tahoma, Arial';
             ctx.textAlign = 'right';
-            ctx.fillText(`عدد الأصناف: ${data.count}`, W - 84, y + 34);
+            ctx.fillText(`عدد الأصناف: ${data.count}`, W - PAD - 6, y + 18);
             ctx.textAlign = 'left';
-            ctx.fillText(`إجمالي الكميات: ${data.totalQty}`, 84, y + 34);
-            y += 92;
+            ctx.fillText(`إجمالي الكميات: ${data.totalQty}`, PAD + 6, y + 18);
+            y += 46;
 
             if (data.notes) {
-                ctx.fillStyle = '#EDF7EE';
-                ctx.strokeStyle = '#C3E1C6';
-                ctx.fillRect(54, y, W - 108, 86);
-                ctx.strokeRect(54, y, W - 108, 86);
-                ctx.fillStyle = '#124116';
-                ctx.font = 'bold 24px Cairo, Tahoma, Arial';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(PAD, y, INNER_W, 56);
+                ctx.fillStyle = '#000000';
+                ctx.font = '800 18px Cairo, Tahoma, Arial';
                 ctx.textAlign = 'right';
-                ctx.fillText(`ملاحظات: ${data.notes}`, W - 80, y + 43, W - 160);
+                ctx.fillText(`ملاحظات: ${data.notes}`, W - PAD - 10, y + 28, INNER_W - 20);
             }
 
             return canvas;
